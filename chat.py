@@ -1,0 +1,36 @@
+import os
+import json
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv()
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+def ask(history):
+    response = client.chat.completions.create(
+        model="openai/gpt-oss-20b",
+        messages=history[-10:],
+    )
+    return response.choices[0].message.content
+
+if os.path.exists("history.json"):
+    with open("history.json", "r", encoding="utf-8") as file:
+        history = json.load(file)
+else:
+    history = []
+
+while True :
+    question=input("You:")
+    if question.lower()=="quit":
+        break
+    history.append({"role":"user","content":question})
+    try:
+        answer=ask(history)
+    except Exception as error:
+        print("Something went worng:",error)
+        history.pop()
+        continue
+    history.append({"role":"assistant","content":answer})
+    print("Bot:",answer)
+    with open("history.json", "w", encoding="utf-8") as file:
+        json.dump(history, file, indent=2)
