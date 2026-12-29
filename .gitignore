@@ -1,3 +1,6 @@
 venv/
 .env
 history.json
+*.m4a
+transcript.txt
+__pycache__/
