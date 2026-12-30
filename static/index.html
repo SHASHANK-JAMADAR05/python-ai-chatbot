@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice Study Assistant</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; }
+    input { width: 100%; padding: 10px; box-sizing: border-box; }
+    button { padding: 10px 16px; margin-top: 8px; }
+    .item { border-bottom: 1px solid #ddd; padding: 10px 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Voice Study Assistant</h1>
+  <input id="text" placeholder="Type your question">
+  <button id="ask">Ask</button>
+  <button id="record">Record</button>
+  <p id="status"></p>
+  <div id="history"></div>
+
+  <script>
+    const text = document.getElementById("text");
+    const statusLine = document.getElementById("status");
+    const recordButton = document.getElementById("record");
+    let recorder;
+
+    async function loadHistory() {
+      const rows = await (await fetch("/history")).json();
+      const box = document.getElementById("history");
+      box.innerHTML = "";
+      for (const [question, answer] of rows) {
+        const item = document.createElement("div");
+        item.className = "item";
+        item.textContent = "You: " + question + "\nBot: " + answer;
+        box.appendChild(item);
+      }
+    }
+
+    async function send(url, options, speak) {
+      statusLine.textContent = "Thinking...";
+      try {
+        const response = await fetch(url, options);
+        if (response.status === 429) {
+          statusLine.textContent = "Limit reached. Please try again later.";
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        statusLine.textContent = "";
+        if (speak) speechSynthesis.speak(new SpeechSynthesisUtterance(data.answer));
+        await loadHistory();
+      } catch {
+        statusLine.textContent = "Something went wrong. Please try again.";
+      }
+    }
+
+    document.getElementById("ask").onclick = () => {
+      if (!text.value.trim()) return;
+      send("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text.value })
+      }, false);
+      text.value = "";
+    };
+
+    recordButton.onclick = async () => {
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
+        return;
+      }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        statusLine.textContent = "Please allow microphone access.";
+        return;
+      }
+      const chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = event => chunks.push(event.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        recordButton.textContent = "Record";
+        const extension = recorder.mimeType.includes("mp4") ? "mp4" : "webm";
+        const form = new FormData();
+        form.append("file", new Blob(chunks, { type: recorder.mimeType }), "voice." + extension);
+        send("/ask-audio", { method: "POST", body: form }, true);
+      };
+      recorder.start();
+      recordButton.textContent = "Stop";
+    };
+
+    loadHistory();
+  </script>
+</body>
+</html>

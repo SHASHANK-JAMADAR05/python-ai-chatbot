@@ -1,6 +1,7 @@
 import os
 import shutil
 import tempfile
+from fastapi.responses import FileResponse
 import uuid
 from fastapi import Depends, FastAPI, Request, Response, UploadFile
 from pydantic import BaseModel
@@ -11,7 +12,7 @@ from chat import ask
 from database import init_db, save_chat, get_chats
 from transcribe import transcribe
 
-LIMIT = "3/minute"
+LIMIT = os.getenv("LIMIT", "3/minute")
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI()
@@ -34,7 +35,7 @@ class Question(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "Study assistant is running"}
+    return FileResponse("static/index.html")
 
 
 @app.post("/ask")
