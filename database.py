@@ -13,14 +13,15 @@ def init_db():
     run_query("""
         CREATE TABLE IF NOT EXISTS conversations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            visitor_id TEXT,
             question TEXT,
             answer TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
 
-def save_chat(question, answer):
-    run_query("INSERT INTO conversations (question, answer) VALUES (?, ?)", (question, answer))
+def save_chat(visitor_id, question, answer):
+    run_query("INSERT INTO conversations (visitor_id, question, answer) VALUES (?, ?, ?)", (visitor_id, question, answer))
 
-def get_chats():
-    return run_query("SELECT question, answer, created_at FROM conversations ORDER BY id DESC LIMIT 20")
+def get_chats(visitor_id):
+    return run_query("SELECT question, answer, created_at FROM conversations WHERE visitor_id = ? ORDER BY id DESC LIMIT 20", (visitor_id,))
