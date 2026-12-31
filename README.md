@@ -1,32 +1,87 @@
-# Voice Study Assistant
+# AI Voice Assistant
 
-Ask a question by typing or speaking, and get a short AI answer.
+Ask a question by typing or speaking, and get a short answer from an AI model.
 
-**Live demo:** (https://python-ai-chatbot-41kr.onrender.com)
+**[▶ Try the live demo](https://python-ai-chatbot-41kr.onrender.com/)**
 
-The free server sleeps when idle, so the first load can take about a minute.
+> The free server sleeps when idle, so the first load can take about a minute. There is a daily question limit.
+
+![Python](https://img.shields.io/badge/Python-3.14-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688)
+![SQLite](https://img.shields.io/badge/SQLite-database-003B57)
+![Tests](https://img.shields.io/badge/tests-pytest-green)
+
+## Screenshots
+
+![Home screen](screenshots/home.png)
+![Voice mode](screenshots/voice.png)
+![Settings](screenshots/settings.png)
 
 ## Features
-- Ask by typing or speaking in the browser
-- REST API built with FastAPI
-- Rate limiting and private history per browser
-- Automated tests with pytest
-- Terminal chatbot with memory (`chat.py`)
 
-## Tech
-Python, FastAPI, Groq (LLM and Whisper), SQLite, pytest, Render
+- Type a question, or speak it and hear the answer
+- Separate conversations that keep context for follow-up questions
+- Search and clear your chat history
+- Dark and light themes, and a choice of voices
+- Private history for each browser, with no login
+- Rate limiting to protect the free API quota
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Browser] -->|text or audio| B[FastAPI]
+    B -->|audio| C[Whisper on Groq]
+    C -->|transcript| B
+    B -->|question and recent messages| D[LLM on Groq]
+    D -->|answer| B
+    B --> E[(SQLite)]
+    B -->|answer| A
+```
+
+## Tech stack
+
+| Part | Tool |
+|---|---|
+| Backend | Python, FastAPI |
+| Speech to text | Whisper (Groq API) |
+| Language model | gpt-oss-20b (Groq API) |
+| Database | SQLite |
+| Rate limiting | slowapi |
+| Tests | pytest |
+| Frontend | HTML, CSS, JavaScript |
+| Hosting | Render |
+
+## API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/ask` | Ask a typed question |
+| POST | `/ask-audio` | Ask with an audio file |
+| GET | `/threads` | List your conversations |
+| GET | `/threads/{thread_id}` | Open one conversation |
+| DELETE | `/history` | Delete your conversations |
 
 ## Run locally (Windows)
 
-1. Clone the repository and open its folder
-2. Create and activate a virtual environment:
+```
+git clone https://github.com/SHASHANK-JAMADAR05/python-ai-chatbot.git
+cd python-ai-chatbot
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-   ```
-   python -m venv venv
-   venv\Scripts\activate
-   ```
+Create a `.env` file containing `GROQ_API_KEY=your_key`, then run:
 
-3. Install the libraries: `pip install -r requirements.txt`
-4. Create a `.env` file containing `GROQ_API_KEY=your_key`
-5. Start the server: `uvicorn main:app --reload`
-6. Open http://127.0.0.1:8000
+```
+uvicorn main:app --reload
+```
+
+Open http://127.0.0.1:8000. Run the tests with `python -m pytest`.
+
+## Limitations
+
+- Chat history is lost when the free server restarts or sleeps
+- The transcript appears after you stop speaking, not while you speak
+- Clearing cookies removes access to your earlier chats
