@@ -1,98 +1,636 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Voice Study Assistant</title>
-  <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; }
-    input { width: 100%; padding: 10px; box-sizing: border-box; }
-    button { padding: 10px 16px; margin-top: 8px; }
-    .item { border-bottom: 1px solid #ddd; padding: 10px 0; white-space: pre-wrap; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Colours ---------- */
+:root {
+  --bg:#15131d; --side:#0f0e17; --card:#201e29; --hover:#2a2835; --line:#2f2c3b;
+  --text:#e6e3f0; --soft:#a19db3; --main:#7c5cff; --lav:#ccbeff; --lav-text:#32108f;
+}
+:root[data-theme="light"] {
+  --bg:#f7f6fc; --side:#efedf8; --card:#ffffff; --hover:#e6e3f4; --line:#dcd8ea;
+  --text:#1d1b27; --soft:#66627a; --lav:#5b3fe0; --lav-text:#ffffff;
+}
+
+/* ---------- Basics ---------- */
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; height:100vh; height:100dvh; display:flex; overflow:hidden;
+  font-family:Manrope,system-ui,sans-serif; font-size:14px; background:var(--bg); color:var(--text); }
+button, input, textarea, select { font:inherit; color:inherit; }
+button { border:0; background:none; cursor:pointer; }
+button:disabled { opacity:.45; cursor:default; }
+svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.icon-btn { padding:7px; border-radius:8px; display:inline-flex; color:var(--soft); }
+.icon-btn:hover:not(:disabled) { background:var(--hover); }
+
+/* ---------- Sidebar ---------- */
+aside { width:272px; flex:none; background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:16px; gap:14px; }
+.brand { display:flex; align-items:center; gap:10px; font-size:16px; font-weight:600; }
+.brand .logo { width:32px; height:32px; border-radius:9px; display:grid; place-items:center; color:var(--main); background:#7c5cff22; border:1px solid #7c5cff55; }
+.brand .icon-btn { margin-left:auto; }
+.new-chat { display:flex; justify-content:center; align-items:center; gap:8px; height:36px; border-radius:8px; background:var(--lav); color:var(--lav-text); font-weight:600; }
+.search { display:flex; align-items:center; gap:8px; height:38px; padding:0 12px; border-radius:8px; background:var(--card); border:1px solid var(--line); color:var(--soft); }
+.search input { flex:1; min-width:0; border:0; outline:0; background:none; }
+#threads { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
+.group { font-size:12px; color:var(--soft); text-transform:uppercase; padding:6px 8px 2px; }
+.thread { display:flex; align-items:center; gap:9px; text-align:left; padding:9px 8px; border-radius:8px; border:1px solid transparent; color:var(--soft); }
+.thread span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.thread:hover { background:var(--hover); }
+.thread.active { background:var(--hover); border-color:var(--line); color:var(--text); }
+.thread.active svg { color:var(--main); }
+.no-chats { margin:auto; text-align:center; color:var(--soft); padding:0 8px; }
+.no-chats .circle { width:44px; height:44px; margin:0 auto 10px; border-radius:50%; display:grid; place-items:center; background:var(--card); border:1px solid var(--line); }
+.no-chats b { display:block; color:var(--text); margin-bottom:4px; }
+.side-foot { border-top:1px solid var(--line); margin:0 -16px; padding:16px 16px 0; display:flex; flex-direction:column; gap:6px; }
+.settings-btn { display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px; border:1px solid transparent; }
+.settings-btn.active { background:var(--hover); border-color:var(--line); }
+.settings-btn.active svg { color:var(--main); }
+.profile { display:flex; align-items:center; gap:10px; padding:8px; border-radius:8px; background:var(--card); }
+.avatar { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--main); color:#fff; font-weight:700; font-size:12px; }
+.profile small { display:block; color:var(--soft); }
+
+body.collapsed aside { display:none; }
+#openSide { display:none; }
+body.collapsed #openSide { display:inline-flex; }
+
+/* ---------- Main area ---------- */
+main { flex:1; min-width:0; display:flex; flex-direction:column; }
+header { height:56px; flex:none; display:flex; align-items:center; gap:10px; padding:0 24px; border-bottom:1px solid var(--line); }
+header h1 { font-size:14px; font-weight:600; margin:0; }
+.pill { display:flex; align-items:center; gap:6px; font-size:12px; padding:2px 10px; border-radius:20px; border:1px solid var(--line); background:var(--card); }
+.pill i { width:8px; height:8px; border-radius:50%; background:#22c55e; }
+.pill.live { border-color:#7c5cff66; background:#7c5cff22; }
+.pill.live i { background:var(--main); }
+.header-right { margin-left:auto; }
+.view { flex:1; min-height:0; display:flex; flex-direction:column; }
+
+/* ---------- Chat ---------- */
+#messages { flex:1; overflow-y:auto; padding:24px 24px 8px; }
+.column { max-width:712px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+.empty { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.empty .logo { width:48px; height:48px; border-radius:12px; display:grid; place-items:center; color:var(--main); background:#7c5cff22; border:1px solid #7c5cff55; }
+.empty h2 { font-size:36px; font-weight:600; margin:28px 0 8px; letter-spacing:-.5px; }
+.empty p { max-width:430px; margin:0; font-size:16px; line-height:1.6; color:var(--soft); }
+.bubble { max-width:85%; padding:11px 15px; border-radius:16px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; animation:pop .25s ease; }
+.bubble.user { align-self:flex-end; background:var(--main); color:#fff; border-bottom-right-radius:4px; }
+.bubble.bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:4px; }
+@keyframes pop { from { opacity:0; transform:translateY(8px); } }
+.dots i { display:inline-block; width:7px; height:7px; margin:0 2px; border-radius:50%; background:var(--soft); animation:hop 1s infinite; }
+.dots i:nth-child(2) { animation-delay:.15s; }
+.dots i:nth-child(3) { animation-delay:.3s; }
+@keyframes hop { 40% { transform:translateY(-6px); } }
+
+.composer-wrap { padding:8px 24px 32px; }
+.composer { max-width:712px; margin:0 auto; background:var(--card); border:1px solid #4a465a; border-radius:24px; padding:14px 16px 10px; box-shadow:0 10px 30px #0003; }
+:root[data-theme="light"] .composer { border-color:var(--line); }
+.composer:focus-within { border-color:var(--main); }
+textarea { width:100%; height:52px; max-height:160px; resize:none; border:0; outline:0; background:none; line-height:1.5; }
+.tools { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); padding-top:8px; }
+.hint { font-family:ui-monospace,monospace; font-size:12px; color:var(--soft); margin-right:auto; }
+.round { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; }
+.round.mic { border:1px solid #4a465a; background:var(--hover); }
+.round.send { background:var(--main); color:#fff; }
+#notice { min-height:18px; text-align:center; font-size:12px; color:var(--soft); margin-top:8px; }
+
+/* ---------- Settings ---------- */
+#settingsView { overflow-y:auto; padding:32px 24px; }
+.panel { max-width:712px; width:100%; margin:0 auto 24px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
+.panel h2 { font-size:18px; font-weight:600; margin:0; }
+.panel p, .row small { margin:2px 0 0; color:var(--soft); font-size:13px; display:block; }
+.themes { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+.theme { display:flex; justify-content:space-between; align-items:center; text-align:left; padding:16px; border-radius:8px; border:1px solid var(--line); }
+.theme small { display:block; color:var(--soft); }
+.theme .radio { width:17px; height:17px; border-radius:50%; border:2px solid var(--soft); }
+.theme.active { border:2px solid var(--main); }
+.theme.active .radio { border:5px solid var(--main); }
+.row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 0; border-bottom:1px solid var(--line); }
+.row:last-child { border-bottom:0; padding-bottom:0; }
+.row input[type=checkbox] { width:20px; height:20px; accent-color:var(--main); flex:none; }
+select { background:var(--card); border:1px solid #4a465a; border-radius:8px; padding:7px 10px; max-width:220px; }
+.danger-row { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.danger { background:#93000a; color:#ffdad6; padding:8px 16px; border-radius:8px; white-space:nowrap; }
+.save { background:var(--lav); color:var(--lav-text); font-size:12px; font-weight:600; padding:6px 16px; border-radius:8px; }
+
+/* ---------- Voice mode ---------- */
+#voiceView { align-items:center; justify-content:center; padding:24px; overflow-y:auto; }
+.states { display:flex; gap:4px; padding:4px; border-radius:10px; background:var(--card); border:1px solid var(--line); font-size:12px; }
+.states span { padding:4px 10px; border-radius:6px; color:var(--soft); }
+.states span.on { background:#5b3fe0; color:#fff; }
+.orb { width:144px; height:144px; border-radius:50%; display:grid; place-items:center; border:1px solid #7c5cff88; background:#7c5cff22; box-shadow:0 0 50px #7c5cff44; }
+.orb div { width:96px; height:96px; border-radius:50%; display:grid; place-items:center; background:var(--main); color:#fff; }
+.orb svg { width:36px; height:36px; }
+.orb.busy { animation:breathe 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform:scale(1.08); } }
+.wave { height:48px; display:flex; align-items:center; gap:6px; margin:24px 0 32px; }
+.wave i { width:6px; height:12px; border-radius:3px; background:var(--main); transition:height .08s; }
+.transcript { width:100%; max-width:712px; text-align:center; padding:24px 32px; border-radius:18px; background:var(--card); border:1px solid var(--line); }
+.transcript small { color:var(--lav); font-size:12px; text-transform:uppercase; }
+.transcript p { margin:8px 0 0; font-size:18px; font-weight:500; line-height:1.4; max-height:150px; overflow-y:auto; }
+.voice-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:16px; margin-top:32px; }
+.voice-buttons button { display:flex; align-items:center; gap:10px; height:38px; padding:0 20px; border-radius:8px; border:1px solid #4a465a; background:var(--card); }
+.voice-buttons .primary { background:var(--lav); color:var(--lav-text); border-color:var(--lav); padding:0 24px; font-weight:600; }
+
+/* ---------- Small screens (basic, until the mobile design is ready) ---------- */
+@media (max-width:760px) {
+  aside { position:fixed; z-index:5; top:0; bottom:0; left:0; box-shadow:0 0 40px #0008; }
+  header { padding:0 12px; }
+  #messages, .composer-wrap { padding-left:12px; padding-right:12px; }
+  .composer-wrap { padding-bottom:12px; }
+  .empty h2 { font-size:26px; }
+  .hint, .states { display:none; }
+  .round.mic { margin-left:auto; }
+  .themes { grid-template-columns:1fr; }
+  .danger-row, .row.stack { flex-direction:column; align-items:flex-start; }
+}
+</style>
 </head>
 <body>
-  <h1>Voice Study Assistant</h1>
-  <input id="text" placeholder="Type your question">
-  <button id="ask">Ask</button>
-  <button id="record">Record</button>
-  <p id="status"></p>
-  <div id="history"></div>
 
-  <script>
-    const text = document.getElementById("text");
-    const statusLine = document.getElementById("status");
-    const recordButton = document.getElementById("record");
-    let recorder;
+<!-- Icons (defined once, reused with <use>) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="currentColor"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
+</svg>
 
-    async function loadHistory() {
-      const rows = await (await fetch("/history")).json();
-      const box = document.getElementById("history");
-      box.innerHTML = "";
-      for (const [question, answer] of rows) {
-        const item = document.createElement("div");
-        item.className = "item";
-        item.textContent = "You: " + question + "\nBot: " + answer;
-        box.appendChild(item);
-      }
+<aside>
+  <div class="brand">
+    <span class="logo"><svg><use href="#i-spark"/></svg></span> AI Assistant
+    <button class="icon-btn" id="closeSide" title="Hide sidebar"><svg><use href="#i-panel"/></svg></button>
+  </div>
+  <button class="new-chat" id="newChat"><svg><use href="#i-plus"/></svg> New chat</button>
+  <label class="search" id="searchBox"><svg><use href="#i-search"/></svg><input id="search" placeholder="Search conversations..."></label>
+  <div id="threads"></div>
+  <div class="side-foot">
+    <button class="settings-btn" id="settingsBtn"><svg><use href="#i-sliders"/></svg> Settings</button>
+    <div class="profile"><span class="avatar">G</span><div>Guest<small>No login needed</small></div></div>
+  </div>
+</aside>
+
+<main>
+  <header>
+    <button class="icon-btn" id="openSide" title="Show sidebar"><svg><use href="#i-panel"/></svg></button>
+    <h1 id="title">Chat</h1>
+    <span class="pill" id="pill"><i></i><span id="pillText">Ready</span></span>
+    <div class="header-right">
+      <div class="states" id="states" hidden><span data-state="listening">Listening</span><span data-state="processing">Processing</span><span data-state="speaking">Speaking</span></div>
+      <button class="save" id="savePrefs" hidden>Save preferences</button>
+    </div>
+  </header>
+
+  <!-- Chat -->
+  <section class="view" id="chatView">
+    <div id="messages"></div>
+    <div class="composer-wrap">
+      <form class="composer" id="form">
+        <textarea id="text" placeholder="Message your AI assistant..." maxlength="2000"></textarea>
+        <div class="tools">
+          <button type="button" class="icon-btn" id="attach" title="Upload an audio file"><svg><use href="#i-clip"/></svg></button>
+          <input type="file" id="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg" hidden>
+          <span class="hint" id="hint">Enter to send · Shift + Enter for new line</span>
+          <button type="button" class="round mic" id="mic" title="Voice mode"><svg><use href="#i-mic"/></svg></button>
+          <button class="round send" id="send" title="Send"><svg><use href="#i-up"/></svg></button>
+        </div>
+      </form>
+      <div id="notice"></div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="view" id="settingsView" hidden>
+    <div class="panel">
+      <h2>Appearance</h2>
+      <p>Choose your preferred interface theme across desktop and mobile.</p>
+      <div class="themes">
+        <button class="theme" data-theme-choice="dark"><div><b>Dark mode</b><small>Deep charcoal, default</small></div><span class="radio"></span></button>
+        <button class="theme" data-theme-choice="light"><div><b>Light mode</b><small>High-clarity daylight</small></div><span class="radio"></span></button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Voice &amp; Audio</h2>
+      <p>Configure Whisper transcription and spoken replies.</p>
+      <label class="row"><div>Auto-send on silence<small>Automatically submit voice query after 1.5s pause</small></div><input type="checkbox" id="autoSend"></label>
+      <label class="row"><div>Spoken AI responses<small>Read replies aloud when initiated via microphone</small></div><input type="checkbox" id="spoken"></label>
+      <div class="row stack"><div>Assistant voice profile<small>Voices provided by your browser and device</small></div><select id="voiceSelect"></select></div>
+    </div>
+    <div class="panel danger-row">
+      <div>Clear conversation history<p>Delete all your conversations from this app.</p></div>
+      <button class="danger" id="clear">Clear history</button>
+    </div>
+  </section>
+
+  <!-- Voice mode -->
+  <section class="view" id="voiceView" hidden>
+    <div class="orb" id="orb"><div><svg><use href="#i-mic"/></svg></div></div>
+    <div class="wave" id="wave"></div>
+    <div class="transcript"><small id="transcriptLabel">Transcription</small><p id="transcript"></p></div>
+    <div class="voice-buttons">
+      <button id="cancel"><svg><use href="#i-x"/></svg> <span>Cancel</span></button>
+      <button class="primary" id="stop"><svg><use href="#i-stop"/></svg> Stop recording</button>
+      <button id="typeInstead"><svg><use href="#i-keys"/></svg> Type instead</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const narrow = matchMedia("(max-width:760px)");
+
+let threadId = null;   // conversation that is open
+let threads = [];      // list shown in the sidebar
+let busy = false;      // true while waiting for the server
+let voice = null;      // current recording session
+
+/* ---------- Preferences (saved in this browser) ---------- */
+let prefs = { theme: "dark", autoSend: true, spoken: true, voice: "" };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem("prefs")) }; } catch {}
+
+function applyPrefs() {
+  document.documentElement.dataset.theme = prefs.theme;
+  document.querySelectorAll("[data-theme-choice]").forEach(b => b.classList.toggle("active", b.dataset.themeChoice === prefs.theme));
+  $("autoSend").checked = prefs.autoSend;
+  $("spoken").checked = prefs.spoken;
+}
+
+function loadVoices() {
+  const select = $("voiceSelect");
+  select.replaceChildren(new Option("Device default", ""));
+  if (window.speechSynthesis) speechSynthesis.getVoices().forEach(v => select.add(new Option(v.name + " (" + v.lang + ")", v.name)));
+  select.value = prefs.voice;
+  if (select.selectedIndex < 0) select.value = "";
+}
+
+function stopSpeaking() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* ---------- Small helpers ---------- */
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;  // textContent keeps user text safe
+  return node;
+}
+
+function icon(name) {
+  const span = element("span");
+  span.innerHTML = '<svg><use href="#i-' + name + '"/></svg>';
+  return span.firstChild;
+}
+
+function setBusy(value) {
+  busy = value;
+  ["send", "mic", "attach", "newChat", "clear"].forEach(id => $(id).disabled = value);
+}
+
+function setPill(label, live) {
+  $("pillText").textContent = label;
+  $("pill").classList.toggle("live", !!live);
+}
+
+function showView(name) {
+  ["chat", "settings", "voice"].forEach(v => $(v + "View").hidden = v !== name);
+  $("title").textContent = { chat: "Chat", settings: "Settings", voice: "Voice Mode" }[name];
+  $("settingsBtn").classList.toggle("active", name === "settings");
+  $("savePrefs").hidden = name !== "settings";
+  $("savePrefs").textContent = "Save preferences";
+  $("states").hidden = name !== "voice";
+  $("pill").hidden = name === "settings";
+  if (name === "chat") setPill(busy ? "Thinking" : "Ready", busy);
+  if (narrow.matches) document.body.classList.add("collapsed");
+}
+
+/* ---------- Sidebar ---------- */
+async function loadThreads() {
+  try {
+    const response = await fetch("/threads");
+    if (response.ok) threads = await response.json();
+  } catch {}
+  renderThreads();
+}
+
+function groupName(utc) {
+  const date = new Date(utc.replace(" ", "T") + "Z");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (date >= today) return "Today";
+  if (date >= today - 86400000) return "Yesterday";
+  return "Earlier";
+}
+
+function renderThreads() {
+  const box = $("threads");
+  const query = $("search").value.trim().toLowerCase();
+  box.replaceChildren();
+  $("searchBox").hidden = !threads.length;
+
+  if (!threads.length) {
+    const empty = element("div", "no-chats");
+    const circle = element("div", "circle");
+    circle.append(icon("chat"));
+    empty.append(circle, element("b", "", "No conversations yet"), element("div", "", "Your text and voice threads will appear here, grouped by date."));
+    box.append(empty);
+    return;
+  }
+
+  let lastGroup = "";
+  for (const thread of threads.filter(t => t.title.toLowerCase().includes(query))) {
+    const group = groupName(thread.updated_at);
+    if (group !== lastGroup) box.append(element("div", "group", lastGroup = group));
+    const button = element("button", "thread" + (thread.thread_id === threadId ? " active" : ""));
+    button.append(icon(thread.is_voice ? "mic" : "chat"), element("span", "", thread.title));
+    button.onclick = () => openThread(thread.thread_id);
+    box.append(button);
+  }
+}
+
+/* ---------- Chat ---------- */
+function showEmpty() {
+  const empty = element("div", "empty");
+  const logo = element("div", "logo");
+  logo.append(icon("spark"));
+  empty.append(logo, element("h2", "", "Start your first conversation"),
+    element("p", "", "Ask me anything. Type your question, or tap the microphone to speak naturally."));
+  $("messages").replaceChildren(empty);
+}
+
+function addBubble(content, who) {
+  let column = $("messages").querySelector(".column");
+  if (!column) $("messages").replaceChildren(column = element("div", "column"));
+  const bubble = element("div", "bubble " + who, content);
+  column.append(bubble);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return bubble;
+}
+
+function newChat() {
+  if (busy) return;
+  cancelVoice();
+  threadId = null;
+  showEmpty();
+  showView("chat");
+  renderThreads();
+}
+
+async function openThread(id) {
+  if (busy) return;
+  cancelVoice();
+  try {
+    const response = await fetch("/threads/" + encodeURIComponent(id));
+    if (!response.ok) throw new Error();
+    const messages = await response.json();
+    threadId = id;
+    $("messages").replaceChildren();
+    for (const m of messages) { addBubble(m.question.trim(), "user"); addBubble(m.answer, "bot"); }
+    showView("chat");
+    renderThreads();
+  } catch {
+    $("notice").textContent = "Could not open that conversation.";
+  }
+}
+
+/* Sends a request, shows the reply, and returns the data (or null on failure) */
+async function send(url, options, userText) {
+  setBusy(true);
+  $("notice").textContent = "";
+  const userBubble = addBubble(userText, "user");
+  const reply = addBubble("", "bot");
+  reply.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  setPill("Thinking", true);
+  const slow = setTimeout(() => $("notice").textContent = "Waking the server, please wait...", 6000);
+  let data = null;
+  try {
+    const response = await fetch(url, options);
+    if (response.status === 429) reply.textContent = "You've reached the question limit. Please try again later.";
+    else if (response.status === 413) reply.textContent = "That audio file is too large. The limit is 5 MB.";
+    else if (response.status === 422) reply.textContent = "I couldn't hear a question. Please try again.";
+    else if (!response.ok) throw new Error();
+    else {
+      data = await response.json();
+      threadId = data.thread_id;
+      if (data.question) userBubble.textContent = data.question;
+      reply.textContent = data.answer;
+      await loadThreads();
     }
+  } catch {
+    reply.textContent = "Something went wrong. Please try again.";
+  }
+  clearTimeout(slow);
+  $("notice").textContent = "";
+  setBusy(false);
+  setPill("Ready");
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return data;
+}
 
-    async function send(url, options, speak) {
-      statusLine.textContent = "Thinking...";
-      try {
-        const response = await fetch(url, options);
-        if (response.status === 429) {
-          statusLine.textContent = "Limit reached. Please try again later.";
-          return;
-        }
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        statusLine.textContent = "";
-        if (speak) speechSynthesis.speak(new SpeechSynthesisUtterance(data.answer));
-        await loadHistory();
-      } catch {
-        statusLine.textContent = "Something went wrong. Please try again.";
-      }
-    }
+function askText() {
+  const question = $("text").value.trim();
+  if (busy || !question) return;
+  stopSpeaking();
+  $("text").value = "";
+  send("/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: question, thread_id: threadId })
+  }, question);
+}
 
-    document.getElementById("ask").onclick = () => {
-      if (!text.value.trim()) return;
-      send("/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text.value })
-      }, false);
-      text.value = "";
-    };
+function askAudio(blob, filename) {
+  const form = new FormData();
+  form.append("file", blob, filename);
+  if (threadId) form.append("thread_id", threadId);
+  return send("/ask-audio", { method: "POST", body: form }, "Voice message");
+}
 
-    recordButton.onclick = async () => {
-      if (recorder && recorder.state === "recording") {
-        recorder.stop();
-        return;
-      }
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch {
-        statusLine.textContent = "Please allow microphone access.";
-        return;
-      }
-      const chunks = [];
-      recorder = new MediaRecorder(stream);
-      recorder.ondataavailable = event => chunks.push(event.data);
-      recorder.onstop = () => {
-        stream.getTracks().forEach(track => track.stop());
-        recordButton.textContent = "Record";
-        const extension = recorder.mimeType.includes("mp4") ? "mp4" : "webm";
-        const form = new FormData();
-        form.append("file", new Blob(chunks, { type: recorder.mimeType }), "voice." + extension);
-        send("/ask-audio", { method: "POST", body: form }, true);
-      };
-      recorder.start();
-      recordButton.textContent = "Stop";
-    };
+/* ---------- Voice mode ---------- */
+for (let i = 0; i < 9; i++) $("wave").append(element("i"));
+const bars = [...$("wave").children];
 
-    loadHistory();
-  </script>
+function setState(state) {
+  document.querySelectorAll("[data-state]").forEach(s => s.classList.toggle("on", s.dataset.state === state));
+  $("orb").classList.toggle("busy", state !== "listening");
+  $("stop").hidden = state !== "listening";
+  $("typeInstead").hidden = state !== "listening";
+  $("cancel").hidden = state === "processing";
+  $("cancel").querySelector("span").textContent = state === "speaking" ? "Close" : "Cancel";
+  if (state !== "listening") {
+    setPill(state === "processing" ? "Processing" : "Speaking", true);
+    bars.forEach(b => b.style.height = "12px");
+  }
+}
+
+async function startVoice() {
+  if (busy || voice) return;
+  stopSpeaking();
+  const session = voice = { chunks: [] };
+  showView("voice");
+  setState("listening");
+  setPill("Starting", true);
+  $("transcriptLabel").textContent = "Transcription";
+  $("transcript").textContent = "Allow the microphone, then start speaking.";
+
+  try {
+    session.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (voice !== session) return release(session);  // cancelled while waiting
+
+    session.recorder = new MediaRecorder(session.stream);
+    session.recorder.ondataavailable = event => session.chunks.push(event.data);
+    session.recorder.onstop = () => finishVoice(session);
+    session.recorder.start();
+
+    // Listen to the volume, to draw the wave and detect silence
+    session.context = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = session.context.createAnalyser();
+    analyser.fftSize = 512;
+    session.context.createMediaStreamSource(session.stream).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+
+    const started = Date.now();
+    let heard = false, lastSound = started;
+    $("transcript").textContent = "Listening... your words will appear after you stop.";
+    session.timer = setInterval(() => {
+      analyser.getByteTimeDomainData(samples);
+      const volume = Math.sqrt(samples.reduce((sum, s) => sum + (s - 128) ** 2, 0) / samples.length) / 128;
+      bars.forEach((bar, i) => bar.style.height = Math.min(48, 8 + volume * 220 * (0.5 + Math.abs(Math.sin(Date.now() / 120 + i)))) + "px");
+
+      const seconds = Math.floor((Date.now() - started) / 1000);
+      setPill("Listening · 00:" + String(seconds).padStart(2, "0"), true);
+      if (volume > 0.04) { heard = true; lastSound = Date.now(); }
+      if (seconds >= 30 || (prefs.autoSend && heard && Date.now() - lastSound > 1500)) stopVoice();
+    }, 100);
+  } catch {
+    if (voice !== session) return;
+    cancelVoice();
+    showView("chat");
+    $("notice").textContent = "Please allow microphone access and try again.";
+  }
+}
+
+function release(session) {
+  clearInterval(session.timer);
+  if (session.stream) session.stream.getTracks().forEach(track => track.stop());
+  if (session.context) session.context.close();
+  session.context = null;
+}
+
+function stopVoice() {
+  if (voice && voice.recorder && voice.recorder.state === "recording") {
+    clearInterval(voice.timer);
+    voice.recorder.stop();
+  }
+}
+
+function cancelVoice() {
+  const session = voice;
+  voice = null;
+  stopSpeaking();
+  if (!session) return;
+  if (session.recorder && session.recorder.state === "recording") session.recorder.stop();
+  release(session);
+}
+
+async function finishVoice(session) {
+  release(session);
+  if (voice !== session) return;  // cancelled, so send nothing
+
+  setState("processing");
+  $("transcript").textContent = "Transcribing your question...";
+  const type = session.recorder.mimeType;
+  const extension = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
+  const data = await askAudio(new Blob(session.chunks, { type }), "voice." + extension);
+  if (voice !== session) return;
+
+  if (!data || !prefs.spoken || !window.speechSynthesis) return closeVoice(session);
+
+  setState("speaking");
+  $("transcriptLabel").textContent = "You asked: " + data.question;
+  $("transcript").textContent = data.answer;
+  const speech = new SpeechSynthesisUtterance(data.answer);
+  const chosen = speechSynthesis.getVoices().find(v => v.name === prefs.voice);
+  if (chosen) speech.voice = chosen;
+  speech.onend = speech.onerror = () => closeVoice(session);
+  speechSynthesis.speak(speech);
+}
+
+function closeVoice(session) {
+  if (voice !== session) return;
+  voice = null;
+  showView("chat");
+}
+
+/* ---------- Buttons and keys ---------- */
+$("form").onsubmit = event => { event.preventDefault(); askText(); };
+$("text").onkeydown = event => {
+  // Enter sends; Shift + Enter makes a new line
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); askText(); }
+};
+
+$("attach").onclick = () => $("file").click();
+$("file").onchange = () => {
+  const file = $("file").files[0];
+  if (file && !busy) askAudio(file, file.name);
+  $("file").value = "";
+};
+
+$("mic").onclick = startVoice;
+$("stop").onclick = stopVoice;
+$("cancel").onclick = () => { cancelVoice(); showView("chat"); };
+$("typeInstead").onclick = () => { cancelVoice(); showView("chat"); $("text").focus(); };
+
+$("newChat").onclick = newChat;
+$("search").oninput = renderThreads;
+$("closeSide").onclick = () => document.body.classList.add("collapsed");
+$("openSide").onclick = () => document.body.classList.remove("collapsed");
+
+$("settingsBtn").onclick = () => { cancelVoice(); showView("settings"); };
+document.querySelectorAll("[data-theme-choice]").forEach(b => b.onclick = () => { prefs.theme = b.dataset.themeChoice; applyPrefs(); });
+$("autoSend").onchange = () => prefs.autoSend = $("autoSend").checked;
+$("spoken").onchange = () => prefs.spoken = $("spoken").checked;
+// Play a short sample in the chosen voice, and remember the choice
+$("voiceSelect").onchange = () => {
+  prefs.voice = $("voiceSelect").value;
+  try { localStorage.setItem("prefs", JSON.stringify(prefs)); } catch {}
+  if (!window.speechSynthesis) return;
+  stopSpeaking();
+  const sample = new SpeechSynthesisUtterance("Hello! This is how I will sound.");
+  const chosen = speechSynthesis.getVoices().find(v => v.name === prefs.voice);
+  if (chosen) sample.voice = chosen;
+  speechSynthesis.speak(sample);
+};
+$("savePrefs").onclick = () => {
+  try { localStorage.setItem("prefs", JSON.stringify(prefs)); $("savePrefs").textContent = "Saved ✓"; }
+  catch { $("savePrefs").textContent = "Could not save"; }
+};
+$("clear").onclick = async () => {
+  if (busy || !confirm("Delete all your conversations?")) return;
+  try {
+    const response = await fetch("/history", { method: "DELETE" });
+    if (!response.ok) throw new Error();
+    threads = [];
+    threadId = null;
+    showEmpty();
+    renderThreads();
+  } catch { alert("Could not clear the history. Please try again."); }
+};
+
+/* ---------- Start ---------- */
+applyPrefs();
+loadVoices();
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;
+if (narrow.matches) document.body.classList.add("collapsed");
+showEmpty();
+loadThreads();
+</script>
 </body>
 </html>

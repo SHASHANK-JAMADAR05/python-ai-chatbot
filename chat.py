@@ -7,7 +7,7 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 def ask(history):
-    system = {"role": "system", "content": "You are a study assistant. Answer in under 100 words, in plain text."}
+    system = {"role": "system", "content": "You are a helpful assistant. Answer in under 100 words, in plain text."}
     response = client.chat.completions.create(
         model="openai/gpt-oss-20b",
         messages=[system] + history[-10:],
